@@ -106,7 +106,9 @@ prepare_wine() (
     # These submodules are used by GE's preparation script. WineOpenXR
     # and the Proton helpers are already in the superproject checkout.
     git submodule update --init --checkout --filter=tree:0 --jobs 6 -- \
-        wine wine-staging dxvk d7vk openvr vkd3d-proton dxvk-nvapi vklayers/low_latency_layer
+        wine wine-staging d7vk openvr dxvk-nvapi vklayers/low_latency_layer
+    # GE also patches dxbc-spirv inside DXVK and vkd3d-proton's dxil-spirv.
+    git submodule update --init --checkout --recursive --filter=tree:0 --jobs 6 -- dxvk vkd3d-proton
     bash -e -o pipefail patches/protonprep-valve-staging.sh
     cd wine
     for patchfile in "${PATCHFILES[@]}"; do
