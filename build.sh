@@ -74,18 +74,17 @@ get_ge_release_asset_url() {
 import json, sys
 
 tag = sys.argv[1]
-supported_names = {f"{tag}.tar.gz", f"{tag}-x86_64.tar.gz"}
-matches = [
-    asset for asset in json.load(sys.stdin).get("assets", [])
-    if asset.get("name") in supported_names
-]
-
-if len(matches) != 1:
-    names = ", ".join(sorted(asset.get("name", "<unnamed>") for asset in matches)) or "none"
-    print(f"Expected exactly one x86_64 release asset for {tag}; found: {names}", file=sys.stderr)
-    sys.exit(1)
-
-print(matches[0]["browser_download_url"])
+assets = json.load(sys.stdin)["assets"]
+# Some releases include both the architecture-specific and legacy archives.
+for name in (f"{tag}-x86_64.tar.gz", f"{tag}.tar.gz"):
+    matches = [asset for asset in assets if asset["name"] == name]
+    if len(matches) > 1:
+        sys.exit(f"Duplicate release asset: {name}")
+    if matches:
+        print(matches[0]["browser_download_url"])
+        break
+else:
+    sys.exit(f"No x86_64 release archive found for {tag}")
 ' "$tag"
 }
 
