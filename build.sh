@@ -102,13 +102,17 @@ prepare_wine() (
     [[ -z "$WINE_COMMIT" || "$WINE_COMMIT" == "$pinned" ]] ||
         err "$GE_TAG pins Wine $pinned (requested $WINE_COMMIT)"
 
-    # These submodules are used by GE's preparation script. WineOpenXR
-    # and the Proton helpers are already in the superproject checkout.
+    # GE enters each patch target with pushd. Git skips ordinary directories
+    # such as wineopenxr. The script invokes wine-staging from inside Wine.
+    local prep_script=patches/protonprep-valve-staging.sh
+    local -a prep_dirs
+    mapfile -t prep_dirs < <(awk '$1 == "pushd" { print $2 }' "$prep_script")
+    [[ ${#prep_dirs[@]} -gt 0 ]] || err "No patch directories found in $prep_script"
     git submodule update --init --checkout --filter=tree:0 --jobs 6 -- \
-        wine wine-staging d7vk openvr dxvk-nvapi vklayers/low_latency_layer
+        wine-staging "${prep_dirs[@]}"
     # GE also patches dxbc-spirv inside DXVK and vkd3d-proton's dxil-spirv.
     git submodule update --init --checkout --recursive --filter=tree:0 --jobs 6 -- dxvk vkd3d-proton
-    bash -e -o pipefail patches/protonprep-valve-staging.sh
+    bash -e -o pipefail "$prep_script"
     cd wine
     for patchfile in "${PATCHFILES[@]}"; do
         log "Applying ${patchfile##*/}"
